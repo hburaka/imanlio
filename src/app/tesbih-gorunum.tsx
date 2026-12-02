@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useMMKVString } from 'react-native-mmkv';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -7,6 +8,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { storage, StorageKeys } from '@/core/store/storage';
 import { Screen, Text } from '@/core/ui/components';
 import { ChoiceChips } from '@/core/ui/options';
 import { GroupLabel, Section } from '@/core/ui/section';
@@ -30,11 +32,46 @@ import {
 
 const PREVIEW_HEIGHT = 190;
 
+/**
+ * Açık/kapalı seçimi.
+ *
+ * Anahtar (Switch) yerine iki hap düğmesi: ekranın geri kalanı zaten
+ * bu dille kurulu ve anahtarın hangi yöne baktığı az gören kullanıcı
+ * için okunması zor bir işaret. "Açık" ve "Kapalı" yazısı tartışma
+ * bırakmıyor.
+ */
+type OnOff = 'on' | 'off';
+
+const ON_OFF: readonly { value: OnOff; label: string }[] = [
+  { value: 'on', label: 'Açık' },
+  { value: 'off', label: 'Kapalı' },
+];
+
 
 export default function TesbihGorunumScreen() {
   const { colors, spacing, radii } = useTheme();
   const period = usePeriodPalette();
   const { appearance, update } = useTesbihAppearance();
+
+  /*
+    Bu iki ayar önce tesbih ekranının altında, ETİKETSİZ iki ikon
+    olarak duruyordu. Titreşim ikonuna bakan biri bunu "titreşimli geri
+    bildirim" sanıyor, "salla ve say" olduğunu anlamıyordu.
+
+    İkisi de bir kez kurulup bırakılan tercihler, her oturumda
+    dokunulan şeyler değil. Yeri burası: başlık ve açıklama alabiliyorlar.
+  */
+  const [storedShake, setStoredShake] = useMMKVString(
+    StorageKeys.tesbihShake,
+    storage
+  );
+  const shakeOn = storedShake === 'true';
+
+  const [storedFullscreen, setStoredFullscreen] = useMMKVString(
+    StorageKeys.tesbihFullscreen,
+    storage
+  );
+  const fullscreenOn = storedFullscreen === 'true';
 
   const [tap, setTap] = useState<{ x: number; y: number; id: number } | null>(
     null
@@ -170,6 +207,43 @@ export default function TesbihGorunumScreen() {
           selected={appearance.hapticStrength}
           onSelect={(hapticStrength) => update({ hapticStrength })}
         />
+      </Section>
+
+      <Section
+        title="Sayma yöntemi"
+        description="Ekrana dokunmak her zaman çalışır. Bunlar ek yollar; ekrana nişan almayı gereksiz kılıyorlar.">
+        <View style={{ gap: spacing.sm }}>
+          <Text variant="bodyStrong">Sallayarak sayma</Text>
+          <Text variant="caption" color="textSecondary">
+            Telefonu ileri geri salladığınızda sayaç bir artar. Tek yönlü
+            sarsıntı saymaz: yürürken veya telefonu masaya koyarken
+            yanlışlıkla artmasın diye yön değiştirmesi aranıyor.
+          </Text>
+          <ChoiceChips<OnOff>
+            options={ON_OFF}
+            selected={shakeOn ? 'on' : 'off'}
+            onSelect={(value) =>
+              setStoredShake(value === 'on' ? 'true' : 'false')
+            }
+            labelFor={(option) => `Sallayarak sayma ${option.label}`}
+          />
+        </View>
+
+        <View style={{ gap: spacing.sm }}>
+          <Text variant="bodyStrong">Sayma kipi</Text>
+          <Text variant="caption" color="textSecondary">
+            Kontroller gizlenir, ekranın tamamı sayma alanı olur. Titreyen
+            elle küçük bir alana isabet ettirmek gerekmez.
+          </Text>
+          <ChoiceChips<OnOff>
+            options={ON_OFF}
+            selected={fullscreenOn ? 'on' : 'off'}
+            onSelect={(value) =>
+              setStoredFullscreen(value === 'on' ? 'true' : 'false')
+            }
+            labelFor={(option) => `Sayma kipi ${option.label}`}
+          />
+        </View>
       </Section>
 
       <View style={{ height: spacing.xxxl }} />

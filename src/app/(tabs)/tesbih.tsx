@@ -455,10 +455,8 @@ export default function TesbihScreen() {
   );
   const fullscreen = storedFullscreen === 'true';
 
-  const [storedShake, setStoredShake] = useMMKVString(
-    StorageKeys.tesbihShake,
-    storage
-  );
+  // Yalnızca okunuyor; açma/kapama Tesbih görünümü ayarlarında.
+  const [storedShake] = useMMKVString(StorageKeys.tesbihShake, storage);
   const shakeEnabled = storedShake === 'true';
 
   const increment = counter.increment;
@@ -555,8 +553,10 @@ export default function TesbihScreen() {
             paddingHorizontal: spacing.md,
             paddingTop: spacing.xs,
           }}>
-          <IconButton
+          <Button
+            variant="quiet"
             icon="fullscreen-exit"
+            label="Çık"
             onPress={() => setStoredFullscreen('false')}
             accessibilityLabel="Sayma kipinden çık, kontrolleri göster"
           />
@@ -797,6 +797,11 @@ export default function TesbihScreen() {
         İki sıra var ve sırası bilinçli. Üstte zikir değiştirme (oturum
         ARASINDA yapılan iş), altta geri al ve sıfırla (oturum SIRASINDA
         yapılan iş). Sık kullanılan başparmağa daha yakın.
+
+        Bir dönem arada üçüncü bir sıra vardı: sallayarak sayma ve sayma
+        kipi için iki ETİKETSİZ ikon. İkisi de bir kez kurulup bırakılan
+        tercih olduğu için Tesbih görünümü ayarlarına taşındı; orada
+        başlık ve açıklama alabiliyorlar.
       */}
       {fullscreen ? null : (
       <View
@@ -827,34 +832,6 @@ export default function TesbihScreen() {
           />
         </View>
 
-        {/*
-          Sayma yardımcıları. İkisi de ekrana nişan almayı gereksiz
-          kılıyor; ayrı bir ayar ekranına gömmek yerine burada, işin
-          yapıldığı yerde duruyorlar.
-        */}
-        <View
-          style={{
-            flexDirection: 'row',
-            gap: spacing.sm,
-            paddingHorizontal: spacing.md,
-            paddingTop: spacing.sm,
-          }}>
-          <IconButton
-            icon={shakeEnabled ? 'vibrate' : 'vibrate-off'}
-            onPress={() => setStoredShake(shakeEnabled ? 'false' : 'true')}
-            accessibilityLabel={
-              shakeEnabled
-                ? 'Sallayarak sayma açık. Kapatmak için dokunun.'
-                : 'Sallayarak sayma kapalı. Açmak için dokunun. Açıkken telefonu ileri geri salladığınızda sayaç bir artar.'
-            }
-          />
-          <IconButton
-            icon="fullscreen"
-            onPress={() => setStoredFullscreen('true')}
-            accessibilityLabel="Sayma kipi. Kontroller gizlenir, ekranın tamamı sayma alanı olur."
-          />
-        </View>
-
         <View
           style={{
             flexDirection: 'row',
@@ -875,8 +852,12 @@ export default function TesbihScreen() {
             disabled={counter.count === 0}
           />
 
-          <IconButton
+          {/* Ortadaki düğme de etiketli. Yanındaki ikisi yazılıyken
+              bunun salt ikon kalması, satırı yarı okunur yapıyordu. */}
+          <Button
+            variant="quiet"
             icon="chart-timeline-variant"
+            label="Rapor"
             onPress={() => router.push('/tesbih-rapor')}
             accessibilityLabel="Tesbihat raporu ve istatistikler"
           />
